@@ -1,0 +1,29 @@
+# ─────────────────────────────────────────────────────
+# wp-clone client configuration
+# Copy this file to client.conf and fill in real values.
+# client.conf is gitignored — never commit it.
+# ─────────────────────────────────────────────────────
+
+# ── SFTP access (filesystem pull — read-only) ─────────
+SFTP_HOST=123.45.67.89
+SFTP_USER=ftpuser
+SFTP_PASS=secret           # leave blank to be prompted interactively
+SFTP_REMOTE_PATH=/public_html
+
+# ── Remote MySQL (read-only dump) ─────────────────────
+DB_HOST=123.45.67.89
+DB_PORT=3306
+DB_NAME=wp_clientdb
+DB_USER=wp_dbuser
+DB_PASS=secret
+
+# ── WordPress URLs ────────────────────────────────────
+PROD_URL=https://client.com    # no trailing slash
+
+# ── Local environment ─────────────────────────────────
+LOCAL_PORT=8080
+
+# ── PHP version ───────────────────────────────────────
+# Must match a tag on https://hub.docker.com/_/wordpress
+# Common values: 8.0  8.1  8.2  8.3
+PHP_VERSION=8.2
