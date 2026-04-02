@@ -143,6 +143,12 @@ mirror --verbose --no-perms --exclude uploads/ "${FTP_REMOTE_PATH}/wp-content/" 
 bye
 LFTP_SCRIPT
 
+  # Make wp-content/ writable by the container's www-data (uid 33).
+  # WordPress needs to write to wp-content/upgrade/ during updates.
+  # lftp may create files owned by root, so sudo is needed.
+  # This is a local throwaway environment — broad permissions are fine here.
+  sudo chmod -R 777 "$LOCAL_DIR/wp-content"
+
   success "wp-content/ pulled (uploads/ excluded)."
 }
 

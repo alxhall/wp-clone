@@ -60,10 +60,13 @@ Before you start updating, snapshot the baseline state so you can roll back if s
 ```bash
 cd local
 git init
+git config core.fileMode false
 git add -A
 git commit -m "baseline"
 cd ..
 ```
+
+> **Note:** WordPress and plugins write files inside the container as `www-data`, which appears as root on the host. If `git add` gives a "Permission denied" error, run `sudo chmod -R 777 wp-content` first, then retry.
 
 If an update breaks something and you want to roll back:
 
