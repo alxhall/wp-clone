@@ -26,6 +26,11 @@ PROD_URL=https://client.com    # no trailing slash
 # ── Local environment ─────────────────────────────────
 LOCAL_PORT=8080
 
+# ── Skip file download ────────────────────────────────
+# Set to true to skip the FTP/SFTP pull and only run the DB dump.
+# Useful if files are already downloaded and you only need to re-run the DB steps.
+SKIP_FILES=false
+
 # ── PHP version ───────────────────────────────────────
 # Must match a tag on https://hub.docker.com/_/wordpress
 # Common values: 8.0  8.1  8.2  8.3
