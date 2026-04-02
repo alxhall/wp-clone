@@ -184,9 +184,10 @@ rewrite_urls() {
   escaped_prod=$(printf '%s' "$PROD_URL"  | sed 's/[&.]/\\&/g')
   escaped_local=$(printf '%s' "$local_url" | sed 's/[&.]/\\&/g')
 
-  # Write to a new file — dump.sql is NEVER modified
-  sed "s|${escaped_prod}|${escaped_local}|g" \
-    "${LOCAL_DIR}/dump.sql" > "${LOCAL_DIR}/dump-local.sql"
+  # Write to a new file — dump.sql is NEVER modified.
+  # Also replace MariaDB-specific collation with MySQL-compatible equivalent
+  # so the dump imports cleanly into the MySQL 8.0 Docker container.
+  sed     -e "s|${escaped_prod}|${escaped_local}|g"     -e "s|utf8mb4_uca1400_ai_ci|utf8mb4_unicode_ci|g"     "${LOCAL_DIR}/dump.sql" > "${LOCAL_DIR}/dump-local.sql"
 
   [[ -s "${LOCAL_DIR}/dump-local.sql" ]] || die "URL-rewritten dump is empty."
   success "URL-rewritten dump saved to local/dump-local.sql."
