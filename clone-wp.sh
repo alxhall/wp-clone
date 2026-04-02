@@ -169,10 +169,10 @@ rewrite_urls() {
   info "Rewriting URLs: ${PROD_URL} -> ${local_url}"
   info "Original dump.sql is preserved unchanged."
 
-  # Escape characters special in sed's s||| delimiter (| used as delimiter here)
-  local escaped_prod escaped_local
-  escaped_prod=$(printf '%s' "$PROD_URL"  | sed 's/[&]/\\&/g; s|[|]|\\||g')
-  escaped_local=$(printf '%s' "$local_url" | sed 's/[&]/\\&/g; s|[|]|\\||g')
+  # Escape . and & which are special in sed regex/replacement.
+  # We use | as the sed delimiter so / in https:// needs no escaping.
+  escaped_prod=$(printf '%s' "$PROD_URL"  | sed 's/[&.]/\\&/g')
+  escaped_local=$(printf '%s' "$local_url" | sed 's/[&.]/\\&/g')
 
   # Write to a new file — dump.sql is NEVER modified
   sed "s|${escaped_prod}|${escaped_local}|g" \
