@@ -58,6 +58,30 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# -- Clean (runs before config load — no config needed) -----------------------
+if [[ "$CLEAN" == true ]]; then
+  docker info &>/dev/null || die "Docker daemon is not running. Please start Docker and try again."
+  info "Cleaning up local environment..."
+  if [[ -f "$LOCAL_DIR/docker-compose.yml" ]]; then
+    docker compose -f "$LOCAL_DIR/docker-compose.yml" down -v --remove-orphans 2>/dev/null || true
+    success "Docker stack stopped and volumes removed."
+  else
+    warn "No docker-compose.yml found in local/ — nothing to stop."
+  fi
+  if [[ "$CLEAN_ALL" == true ]]; then
+    if [[ -d "$LOCAL_DIR" ]]; then
+      sudo rm -rf "$LOCAL_DIR"
+      success "local/ directory removed (including wp-content/)."
+    fi
+  else
+    # Remove docker-compose.yml and DB dumps but keep wp-content/
+    find "$LOCAL_DIR" -mindepth 1 -maxdepth 1 ! -name 'wp-content' -exec rm -rf {} + 2>/dev/null || true
+    success "Docker files and DB dumps removed. wp-content/ kept."
+  fi
+  success "Clean complete. Production was not touched."
+  exit 0
+fi
+
 # -- Load and validate config -------------------------------------------------
 [[ -f "$CONFIG_FILE" ]] || die "Config file not found: $CONFIG_FILE\nCopy client.conf.example to client.conf and fill in your values."
 
@@ -90,29 +114,6 @@ check_deps() {
 }
 
 check_deps
-
-# -- Clean --------------------------------------------------------------------
-if [[ "$CLEAN" == true ]]; then
-  info "Cleaning up local environment..."
-  if [[ -f "$LOCAL_DIR/docker-compose.yml" ]]; then
-    docker compose -f "$LOCAL_DIR/docker-compose.yml" down -v --remove-orphans 2>/dev/null || true
-    success "Docker stack stopped and volumes removed."
-  else
-    warn "No docker-compose.yml found in local/ — nothing to stop."
-  fi
-  if [[ "$CLEAN_ALL" == true ]]; then
-    if [[ -d "$LOCAL_DIR" ]]; then
-      rm -rf "$LOCAL_DIR"
-      success "local/ directory removed (including wp-content/)."
-    fi
-  else
-    # Remove docker-compose.yml and DB dumps but keep wp-content/
-    find "$LOCAL_DIR" -mindepth 1 -maxdepth 1 ! -name 'wp-content' -exec rm -rf {} + 2>/dev/null || true
-    success "Docker files and DB dumps removed. wp-content/ kept."
-  fi
-  success "Clean complete. Production was not touched."
-  exit 0
-fi
 
 # -- Filesystem pull ----------------------------------------------------------
 # Downloads wp-content/ from production via FTP or SFTP (read-only pull).
