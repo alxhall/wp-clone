@@ -53,6 +53,42 @@ Log in at `http://localhost:<LOCAL_PORT>/wp-admin` using your production credent
 3. **Test** — click around, check key pages, forms, and functionality
 4. When satisfied, **manually push** the updated files and/or DB back to production
 
+## Testing updates with rollback
+
+Before you start updating, snapshot the baseline state so you can roll back if something breaks:
+
+```bash
+cd local
+git init
+git add -A
+git commit -m "baseline"
+cd ..
+```
+
+If an update breaks something and you want to roll back:
+
+```bash
+# Stop containers and wipe the DB volume
+docker compose -f local/docker-compose.yml down -v
+
+# Restore all files to baseline
+cd local
+git checkout .
+cd ..
+
+# Bring the stack back up and re-import the baseline DB
+docker compose -f local/docker-compose.yml up -d
+sleep 10  # wait for MySQL to be ready
+docker exec -i $(docker compose -f local/docker-compose.yml ps -q db) \
+  mysql -h 127.0.0.1 -u root -prootpassword <DB_NAME> < local/dump-local.sql
+```
+
+Replace `<DB_NAME>` with the value from your `client.conf`.
+
+> **Note:** `local/` is a separate, standalone git repo — it has no relation to the main `wp-clone` repo. The outer `.gitignore` blocks `local/` from ever being committed here.
+
+When you're done testing (success or failure), `--clean` as usual. The `local/` repo is wiped along with everything else.
+
 ## Safety guarantees
 
 | Concern | How it's handled |
