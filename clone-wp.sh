@@ -321,7 +321,11 @@ print_done() {
 }
 
 # -- Main ---------------------------------------------------------------------
-pull_filesystem
+if [[ "${SKIP_FILES:-false}" == "true" ]]; then
+  info "Skipping file download (SKIP_FILES=true)."
+else
+  pull_filesystem
+fi
 dump_database
 rewrite_urls
 generate_compose
