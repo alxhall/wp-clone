@@ -306,7 +306,7 @@ wpcli_search_replace() {
   fi
 
   docker exec "$wp_container" bash -c \
-    "wp search-replace '${PROD_URL}' 'http://localhost:${LOCAL_PORT}' --all-tables --allow-root" \
+    "wp search-replace '${PROD_URL}' 'http://localhost:${LOCAL_PORT}' --all-tables --allow-root --skip-themes" \
     || {
       warn "WP-CLI search-replace failed or was skipped."
       warn "Basic URL rewrite (wp_options siteurl/home) was already applied by sed."
