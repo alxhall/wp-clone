@@ -60,14 +60,18 @@ done
 # shellcheck source=/dev/null
 source "$CONFIG_FILE"
 
-required_fields=(SFTP_HOST SFTP_USER SFTP_REMOTE_PATH DB_HOST DB_PORT DB_NAME DB_USER DB_PASS PROD_URL LOCAL_PORT PHP_VERSION)
+required_fields=(PROTOCOL FTP_HOST FTP_USER FTP_REMOTE_PATH DB_HOST DB_PORT DB_NAME DB_USER DB_PASS PROD_URL LOCAL_PORT PHP_VERSION)
 for field in "${required_fields[@]}"; do
   [[ -n "${!field:-}" ]] || die "Required config field missing or empty: $field\nCheck your config file: $CONFIG_FILE"
 done
 
+# Validate PROTOCOL value
+[[ "$PROTOCOL" == "ftp" || "$PROTOCOL" == "sftp" ]] \
+  || die "PROTOCOL must be 'ftp' or 'sftp', got: '${PROTOCOL}'"
+
 # Strip trailing slashes
 PROD_URL="${PROD_URL%/}"
-SFTP_REMOTE_PATH="${SFTP_REMOTE_PATH%/}"
+FTP_REMOTE_PATH="${FTP_REMOTE_PATH%/}"
 
 # -- Dependency check ---------------------------------------------------------
 check_deps() {
@@ -100,21 +104,32 @@ if [[ "$CLEAN" == true ]]; then
   exit 0
 fi
 
-# -- SFTP filesystem pull -----------------------------------------------------
-# Downloads wp-content/ from production via SFTP (read-only pull).
+# -- Filesystem pull ----------------------------------------------------------
+# Downloads wp-content/ from production via FTP or SFTP (read-only pull).
 # The lftp 'mirror' command without --reverse only downloads; it never uploads.
 # uploads/ is excluded — images are proxied to production via .htaccess instead.
 pull_filesystem() {
-  info "Pulling wp-content/ from ${SFTP_HOST} via SFTP (excluding uploads/)..."
+  info "Pulling wp-content/ from ${FTP_HOST} via ${PROTOCOL} (excluding uploads/)..."
   info "This may take a few minutes depending on theme/plugin size."
   mkdir -p "$LOCAL_DIR/wp-content"
 
-  # If SFTP_PASS is empty, lftp will prompt interactively
-  lftp -u "${SFTP_USER},${SFTP_PASS:-}" "sftp://${SFTP_HOST}" <<LFTP_SCRIPT
-set sftp:connect-program "ssh -o StrictHostKeyChecking=no -o BatchMode=no"
+  # Build protocol-specific lftp settings
+  local proto_settings
+  if [[ "$PROTOCOL" == "sftp" ]]; then
+    proto_settings='set sftp:connect-program "ssh -o StrictHostKeyChecking=no -o BatchMode=no"'
+  else
+    # ftp: use passive mode, try TLS/SSL first (FTPS), fall back to plain FTP
+    proto_settings='set ftp:passive-mode true
+set ftp:ssl-allow true
+set ftp:ssl-force false'
+  fi
+
+  # If FTP_PASS is empty, lftp will prompt interactively
+  lftp -u "${FTP_USER},${FTP_PASS:-}" "${PROTOCOL}://${FTP_HOST}" <<LFTP_SCRIPT
+${proto_settings}
 set net:timeout 30
 set net:max-retries 3
-mirror --verbose --no-perms --exclude uploads/ "${SFTP_REMOTE_PATH}/wp-content/" "${LOCAL_DIR}/wp-content/"
+mirror --verbose --no-perms --exclude uploads/ "${FTP_REMOTE_PATH}/wp-content/" "${LOCAL_DIR}/wp-content/"
 bye
 LFTP_SCRIPT
 

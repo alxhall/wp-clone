@@ -4,11 +4,14 @@
 # client.conf is gitignored — never commit it.
 # ─────────────────────────────────────────────────────
 
-# ── SFTP access (filesystem pull — read-only) ─────────
-SFTP_HOST=123.45.67.89
-SFTP_USER=ftpuser
-SFTP_PASS=secret           # leave blank to be prompted interactively
-SFTP_REMOTE_PATH=/public_html
+# ── File transfer (filesystem pull — read-only) ───────
+# Protocol: ftp or sftp
+PROTOCOL=ftp
+
+FTP_HOST=123.45.67.89
+FTP_USER=ftpuser
+FTP_PASS=secret            # leave blank to be prompted interactively
+FTP_REMOTE_PATH=/public_html
 
 # ── Remote MySQL (read-only dump) ─────────────────────
 DB_HOST=123.45.67.89
