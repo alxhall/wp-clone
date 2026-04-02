@@ -31,10 +31,12 @@ usage() {
   echo -e "${BOLD}Usage:${RESET}"
   echo "  $(basename "$0") [--config FILE]"
   echo "  $(basename "$0") --clean [--config FILE]"
+  echo "  $(basename "$0") --clean --all [--config FILE]"
   echo ""
   echo -e "${BOLD}Options:${RESET}"
   echo "  --config FILE   Path to config file (default: ./client.conf)"
-  echo "  --clean         Stop containers, remove volumes and local/ directory"
+  echo "  --clean         Stop containers and remove DB volumes (keeps wp-content/)"
+  echo "  --clean --all   Full wipe including downloaded wp-content/"
   echo "  --help          Show this help"
   echo ""
   echo -e "${BOLD}Safety:${RESET}"
@@ -45,9 +47,11 @@ usage() {
 
 # -- Parse args ---------------------------------------------------------------
 CLEAN=false
+CLEAN_ALL=false
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --clean)   CLEAN=true; shift ;;
+    --all)     CLEAN_ALL=true; shift ;;
     --config)  CONFIG_FILE="$2"; shift 2 ;;
     --help|-h) usage ;;
     *) die "Unknown argument: $1\nRun $(basename "$0") --help for usage." ;;
@@ -96,9 +100,15 @@ if [[ "$CLEAN" == true ]]; then
   else
     warn "No docker-compose.yml found in local/ — nothing to stop."
   fi
-  if [[ -d "$LOCAL_DIR" ]]; then
-    rm -rf "$LOCAL_DIR"
-    success "local/ directory removed."
+  if [[ "$CLEAN_ALL" == true ]]; then
+    if [[ -d "$LOCAL_DIR" ]]; then
+      rm -rf "$LOCAL_DIR"
+      success "local/ directory removed (including wp-content/)."
+    fi
+  else
+    # Remove docker-compose.yml and DB dumps but keep wp-content/
+    find "$LOCAL_DIR" -mindepth 1 -maxdepth 1 ! -name 'wp-content' -exec rm -rf {} + 2>/dev/null || true
+    success "Docker files and DB dumps removed. wp-content/ kept."
   fi
   success "Clean complete. Production was not touched."
   exit 0
