@@ -326,8 +326,12 @@ if [[ "${SKIP_FILES:-false}" == "true" ]]; then
 else
   pull_filesystem
 fi
-dump_database
-rewrite_urls
+if [[ "${SKIP_DB:-false}" == "true" ]]; then
+  info "Skipping DB dump and URL rewrite (SKIP_DB=true)."
+else
+  dump_database
+  rewrite_urls
+fi
 generate_compose
 create_uploads_htaccess
 start_stack

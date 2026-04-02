@@ -31,6 +31,10 @@ LOCAL_PORT=8080
 # Useful if files are already downloaded and you only need to re-run the DB steps.
 SKIP_FILES=false
 
+# Set to true to skip the DB dump and URL rewrite, and go straight to Docker/import.
+# Useful if dump-local.sql already exists and you only need to re-run the Docker steps.
+SKIP_DB=false
+
 # ── PHP version ───────────────────────────────────────
 # Must match a tag on https://hub.docker.com/_/wordpress
 # Common values: 8.0  8.1  8.2  8.3
