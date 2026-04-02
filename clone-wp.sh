@@ -255,7 +255,7 @@ wait_for_mysql() {
   local container
   container=$(docker compose -f "$compose_file" ps -q db)
 
-  until docker exec "$container" mysqladmin ping -h localhost -u root -prootpassword --silent 2>/dev/null; do
+  until docker exec "$container" mysqladmin ping -h 127.0.0.1 -u root -prootpassword --silent 2>/dev/null; do
     retries=$((retries - 1))
     [[ $retries -le 0 ]] && die "MySQL did not become ready in time.\nCheck logs: docker compose -f local/docker-compose.yml logs db"
     sleep 2
@@ -271,7 +271,7 @@ import_database() {
   container=$(docker compose -f "$compose_file" ps -q db)
 
   docker exec -i "$container" \
-    mysql -u root -prootpassword "${DB_NAME}" \
+    mysql -h 127.0.0.1 -u root -prootpassword "${DB_NAME}" \
     < "${LOCAL_DIR}/dump-local.sql"
 
   success "Database imported."
